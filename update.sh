@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# update.sh [X.Y.Z]: write Formula/grind.rb and Casks/grind-app.rb for that grind release, or
+# for the latest one. The checksums are the release's own .sha256 files; the disk image has
+# none, so it is downloaded and summed.
+
+set -euo pipefail
+
+repo=fwilhe2/grind
+version="${1:-}"
+if [ -z "$version" ]; then
+    version="$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest" | sed -n 's/^  "tag_name": "v\(.*\)",$/\1/p')"
+fi
+[ -n "$version" ] || { echo "update.sh: no latest release of $repo" >&2; exit 1; }
+base="https://github.com/$repo/releases/download/v$version"
+
+archive() { echo "$base/grind-v$version-$1.tar.gz"; }
+sum() { curl -fsSL "$base/grind-v$version-$1.sha256" | awk '{ print $1 }'; }
+
+dmg="$(mktemp)"
+trap 'rm -f "$dmg"' EXIT
+curl -fsSL -o "$dmg" "$base/Grind-$version.dmg"
+dmg_sum="$(sha256sum "$dmg" | awk '{ print $1 }')"
+
+cd "$(dirname "$0")"
+mkdir -p Formula Casks
+
+cat > Formula/grind.rb <<EOF
+# The \`grind\` command and \`grind-tui\`, from the release archives. Written by update.sh.
+class Grind < Formula
+  desc "ODF-native office suite for the command-line and the terminal"
+  homepage "https://github.com/$repo"
+  license "AGPL-3.0-or-later"
+
+  livecheck do
+    url :stable
+    strategy :github_latest
+  end
+
+  on_macos do
+    on_arm do
+      url "$(archive aarch64-apple-darwin)"
+      sha256 "$(sum aarch64-apple-darwin)"
+    end
+    on_intel do
+      url "$(archive x86_64-apple-darwin)"
+      sha256 "$(sum x86_64-apple-darwin)"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "$(archive aarch64-unknown-linux-musl)"
+      sha256 "$(sum aarch64-unknown-linux-musl)"
+    end
+    on_intel do
+      url "$(archive x86_64-unknown-linux-musl)"
+      sha256 "$(sum x86_64-unknown-linux-musl)"
+    end
+  end
+
+  def install
+    bin.install "grind", "grind-tui"
+  end
+
+  test do
+    assert_match "grind #{version} (release build)", shell_output("#{bin}/grind --version")
+    assert_match "grind-tui #{version}", shell_output("#{bin}/grind-tui --version")
+    system bin/"grind", "sheet", "new", testpath/"book.ods"
+    system bin/"grind", "sheet", "set", testpath/"book.ods", "A1", "=6*7"
+    assert_equal "42", shell_output("#{bin}/grind sheet get #{testpath}/book.ods A1").strip
+  end
+end
+EOF
+
+cat > Casks/grind-app.rb <<EOF
+# Grind.app, the spreadsheet and the word processor, from the release's disk image. Written by
+# update.sh.
+cask "grind-app" do
+  version "$version"
+  sha256 "$dmg_sum"
+
+  url "https://github.com/$repo/releases/download/v#{version}/Grind-#{version}.dmg"
+  name "Grind"
+  desc "ODF-native office suite: spreadsheets and text documents"
+  homepage "https://github.com/$repo"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  depends_on macos: ">= :sequoia"
+
+  app "Grind.app"
+
+  zap trash: [
+    "~/Library/Preferences/io.github.fwilhe2.Grind.plist",
+    "~/Library/Saved Application State/io.github.fwilhe2.Grind.savedState",
+  ]
+
+  caveats <<~EOS
+    Grind is not notarized, so macOS refuses to open it the first time.
+    Open System Settings > Privacy & Security and choose "Open Anyway".
+  EOS
+end
+EOF
+
+echo "grind $version"

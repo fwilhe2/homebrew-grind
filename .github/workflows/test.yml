@@ -1,0 +1,35 @@
+# The formula on every runner kind it serves, the cask on macOS: style, audit, install, test.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    env:
+      HOMEBREW_NO_INSTALL_FROM_API: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # main
+      - run: brew style fwilhe2/grind
+      - run: brew audit --strict --online --formula fwilhe2/grind/grind
+      - run: brew install --formula fwilhe2/grind/grind
+      - run: brew test fwilhe2/grind/grind
+      - name: The cask
+        if: runner.os == 'macOS'
+        run: |
+          brew audit --strict --online --cask fwilhe2/grind/grind-app
+          brew install --cask fwilhe2/grind/grind-app
+          test -d "$(brew --prefix)/Caskroom/grind-app" && ls /Applications/Grind.app/Contents/MacOS
+          brew uninstall --cask fwilhe2/grind/grind-app
