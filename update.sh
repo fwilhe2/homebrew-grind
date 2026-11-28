@@ -7,28 +7,47 @@ set -euo pipefail
 
 repo=fwilhe2/grind
 version="${1:-}"
-if [ -z "$version" ]; then
-    version="$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest" | sed -n 's/^  "tag_name": "v\(.*\)",$/\1/p')"
+if [[ -z "${version}" ]]
+then
+  latest="$(curl -fsSL "https://api.github.com/repos/${repo}/releases/latest")"
+  version="$(sed -n 's/^  "tag_name": "v\(.*\)",$/\1/p' <<<"${latest}")"
 fi
-[ -n "$version" ] || { echo "update.sh: no latest release of $repo" >&2; exit 1; }
-base="https://github.com/$repo/releases/download/v$version"
+if [[ -z "${version}" ]]
+then
+  echo "update.sh: no latest release of ${repo}" >&2
+  exit 1
+fi
+base="https://github.com/${repo}/releases/download/v${version}"
 
-archive() { echo "$base/grind-v$version-$1.tar.gz"; }
-sum() { curl -fsSL "$base/grind-v$version-$1.sha256" | awk '{ print $1 }'; }
+sum() {
+  local line
+  line="$(curl -fsSL "${base}/grind-v${version}-$1.sha256")"
+  echo "${line%% *}"
+}
+mac_arm="${base}/grind-v${version}-aarch64-apple-darwin.tar.gz"
+mac_arm_sum="$(sum aarch64-apple-darwin)"
+mac_intel="${base}/grind-v${version}-x86_64-apple-darwin.tar.gz"
+mac_intel_sum="$(sum x86_64-apple-darwin)"
+linux_arm="${base}/grind-v${version}-aarch64-unknown-linux-musl.tar.gz"
+linux_arm_sum="$(sum aarch64-unknown-linux-musl)"
+linux_intel="${base}/grind-v${version}-x86_64-unknown-linux-musl.tar.gz"
+linux_intel_sum="$(sum x86_64-unknown-linux-musl)"
 
 dmg="$(mktemp)"
-trap 'rm -f "$dmg"' EXIT
-curl -fsSL -o "$dmg" "$base/Grind-$version.dmg"
-dmg_sum="$(sha256sum "$dmg" | awk '{ print $1 }')"
+trap 'rm -f "${dmg}"' EXIT
+curl -fsSL -o "${dmg}" "${base}/Grind-${version}.dmg"
+dmg_line="$(sha256sum "${dmg}")"
+dmg_sum="${dmg_line%% *}"
 
-cd "$(dirname "$0")"
+here="$(dirname "$0")"
+cd "${here}"
 mkdir -p Formula Casks
 
-cat > Formula/grind.rb <<EOF
+cat >Formula/grind.rb <<EOF
 # The \`grind\` command and \`grind-tui\`, from the release archives. Written by update.sh.
 class Grind < Formula
   desc "ODF-native office suite for the command-line and the terminal"
-  homepage "https://github.com/$repo"
+  homepage "https://github.com/${repo}"
   license "AGPL-3.0-or-later"
 
   livecheck do
@@ -38,23 +57,23 @@ class Grind < Formula
 
   on_macos do
     on_arm do
-      url "$(archive aarch64-apple-darwin)"
-      sha256 "$(sum aarch64-apple-darwin)"
+      url "${mac_arm}"
+      sha256 "${mac_arm_sum}"
     end
     on_intel do
-      url "$(archive x86_64-apple-darwin)"
-      sha256 "$(sum x86_64-apple-darwin)"
+      url "${mac_intel}"
+      sha256 "${mac_intel_sum}"
     end
   end
 
   on_linux do
     on_arm do
-      url "$(archive aarch64-unknown-linux-musl)"
-      sha256 "$(sum aarch64-unknown-linux-musl)"
+      url "${linux_arm}"
+      sha256 "${linux_arm_sum}"
     end
     on_intel do
-      url "$(archive x86_64-unknown-linux-musl)"
-      sha256 "$(sum x86_64-unknown-linux-musl)"
+      url "${linux_intel}"
+      sha256 "${linux_intel_sum}"
     end
   end
 
@@ -72,17 +91,17 @@ class Grind < Formula
 end
 EOF
 
-cat > Casks/grind-app.rb <<EOF
+cat >Casks/grind-app.rb <<EOF
 # Grind.app, the spreadsheet and the word processor, from the release's disk image. Written by
 # update.sh.
 cask "grind-app" do
-  version "$version"
-  sha256 "$dmg_sum"
+  version "${version}"
+  sha256 "${dmg_sum}"
 
-  url "https://github.com/$repo/releases/download/v#{version}/Grind-#{version}.dmg"
+  url "https://github.com/${repo}/releases/download/v#{version}/Grind-#{version}.dmg"
   name "Grind"
   desc "ODF-native office suite: spreadsheets and text documents"
-  homepage "https://github.com/$repo"
+  homepage "https://github.com/${repo}"
 
   livecheck do
     url :url
@@ -105,4 +124,4 @@ cask "grind-app" do
 end
 EOF
 
-echo "grind $version"
+echo "grind ${version}"
