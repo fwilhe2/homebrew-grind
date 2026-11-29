@@ -60,12 +60,21 @@ jobs:
       HOMEBREW_NO_INSTALL_FROM_API: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Over the checkout, which setup-homebrew makes the tap.
+      - uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # main
+      # After setup-homebrew, which links the checkout in as the tap and resets it to
+      # github.sha: written before, the new formula and cask would be thrown away and the
+      # old ones tested in their place.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tap
           path: .
-      - uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # main
+      - name: The new release is what gets tested
+        run: |
+          if git diff --quiet; then
+            echo "The tap still holds the old release." >&2
+            exit 1
+          fi
+          git diff --stat
       - run: brew style fwilhe2/grind
       - run: brew audit --strict --online --formula fwilhe2/grind/grind
       - run: brew install --formula fwilhe2/grind/grind
