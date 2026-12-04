@@ -19,19 +19,27 @@ then
 fi
 base="https://github.com/${repo}/releases/download/v${version}"
 
-sum() {
+# sum TARGET: set checksum to the sha256 of TARGET's archive. It assigns rather than prints, so
+# that it is not called inside $(...), where bash would ignore set -e and a failed download
+# would leave an empty checksum.
+sum()
+{
   local line
   line="$(curl -fsSL "${base}/grind-v${version}-$1.sha256")"
-  echo "${line%% *}"
+  checksum="${line%% *}"
 }
 mac_arm="${base}/grind-v${version}-aarch64-apple-darwin.tar.gz"
-mac_arm_sum="$(sum aarch64-apple-darwin)"
+sum aarch64-apple-darwin
+mac_arm_sum="${checksum}"
 mac_intel="${base}/grind-v${version}-x86_64-apple-darwin.tar.gz"
-mac_intel_sum="$(sum x86_64-apple-darwin)"
+sum x86_64-apple-darwin
+mac_intel_sum="${checksum}"
 linux_arm="${base}/grind-v${version}-aarch64-unknown-linux-musl.tar.gz"
-linux_arm_sum="$(sum aarch64-unknown-linux-musl)"
+sum aarch64-unknown-linux-musl
+linux_arm_sum="${checksum}"
 linux_intel="${base}/grind-v${version}-x86_64-unknown-linux-musl.tar.gz"
-linux_intel_sum="$(sum x86_64-unknown-linux-musl)"
+sum x86_64-unknown-linux-musl
+linux_intel_sum="${checksum}"
 
 dmg="$(mktemp)"
 trap 'rm -f "${dmg}"' EXIT
