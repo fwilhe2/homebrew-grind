@@ -27,7 +27,11 @@ jobs:
     outputs:
       changed: ${{ steps.update.outputs.changed }}
     steps:
+      # main as it is now, not github.sha: a run that waited for another one in the concurrency
+      # group would otherwise miss the release that one committed, and fail to push it again.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
       - name: Write the formula and the cask
         id: update
         env:
@@ -75,7 +79,10 @@ jobs:
             exit 1
           fi
           git diff --stat
+      # Not on Intel macOS: Homebrew has no bottles for it any more, so brew would spend an hour
+      # building shellcheck from source, or fail to. The style is the same on every runner.
       - run: brew style fwilhe2/grind
+        if: matrix.os != 'macos-15-intel'
       - run: brew audit --strict --online --formula fwilhe2/grind/grind
       - run: brew install --formula fwilhe2/grind/grind
       - run: brew test fwilhe2/grind/grind
@@ -94,6 +101,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tap

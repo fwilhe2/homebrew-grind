@@ -9,8 +9,10 @@ repo=fwilhe2/grind
 version="${1:-}"
 if [[ -z "${version}" ]]
 then
-  latest="$(curl -fsSL "https://api.github.com/repos/${repo}/releases/latest")"
-  version="$(sed -n 's/^  "tag_name": "v\(.*\)",$/\1/p' <<<"${latest}")"
+  # Where releases/latest redirects to, not the API, whose limit for anonymous requests is shared
+  # by everything on a runner's address.
+  latest="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/${repo}/releases/latest")"
+  version="$(sed -n 's|^.*/releases/tag/v||p' <<<"${latest}")"
 fi
 if [[ -z "${version}" ]]
 then

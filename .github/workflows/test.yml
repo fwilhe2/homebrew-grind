@@ -22,7 +22,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # main
+      # Not on Intel macOS: Homebrew has no bottles for it any more, so brew would spend an hour
+      # building shellcheck from source, or fail to. The style is the same on every runner.
       - run: brew style fwilhe2/grind
+        if: matrix.os != 'macos-15-intel'
       - run: brew audit --strict --online --formula fwilhe2/grind/grind
       - run: brew install --formula fwilhe2/grind/grind
       - run: brew test fwilhe2/grind/grind
