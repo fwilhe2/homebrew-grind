@@ -11,23 +11,23 @@ class Grind < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/fwilhe2/grind/releases/download/v0.12.0/grind-v0.12.0-aarch64-apple-darwin.tar.gz"
-      sha256 "e07f8097afb717f6c2d149ad3b136429a2abf64f481cb3101f5b70deb2fef05a"
+      url "https://github.com/fwilhe2/grind/releases/download/v0.12.3/grind-v0.12.3-aarch64-apple-darwin.tar.gz"
+      sha256 "bba71a648c5ef6f43cfc186438e22cd3d84f6ae2f7004e5f6607bb881712f0ff"
     end
     on_intel do
-      url "https://github.com/fwilhe2/grind/releases/download/v0.12.0/grind-v0.12.0-x86_64-apple-darwin.tar.gz"
-      sha256 "074b7fb676573ae064113db619a7566cac486b527f0ef4c26c2615fad51c056e"
+      url "https://github.com/fwilhe2/grind/releases/download/v0.12.3/grind-v0.12.3-x86_64-apple-darwin.tar.gz"
+      sha256 "d62bf4063ed219ef145672180a54ffff0a5294c1f15bb65eef6641994a8688d7"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/fwilhe2/grind/releases/download/v0.12.0/grind-v0.12.0-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "5caa86bd579233178c8b461092acb629c6a2e9d3360ed61dc3a6edfcd15b4b90"
+      url "https://github.com/fwilhe2/grind/releases/download/v0.12.3/grind-v0.12.3-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "db2916f12ce030b7b53472f2fe8981b611755f46b15c5cbcef53fbf632f5b634"
     end
     on_intel do
-      url "https://github.com/fwilhe2/grind/releases/download/v0.12.0/grind-v0.12.0-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "a38ac89d98873a6eb08797bce0723b93f4ec9a07fa1921ab32abc92b328698e5"
+      url "https://github.com/fwilhe2/grind/releases/download/v0.12.3/grind-v0.12.3-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "9073c05f0072da7e853f65675095bb03264d57f5b7816b792027ce982f2e79bb"
     end
   end
 

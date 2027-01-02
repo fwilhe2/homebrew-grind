@@ -1,8 +1,8 @@
 # Grind.app, the spreadsheet and the word processor, from the release's disk image. Written by
 # update.sh.
 cask "grind-app" do
-  version "0.12.0"
-  sha256 "291b1ef12f777d5ab28d4ec9ff843e6f9445d80d904420397f955a959c089f47"
+  version "0.12.3"
+  sha256 "543bb8106c582df7da06b1381dd3fc4f4d0aab9041cfa03887ccd31d3229bad9"
 
   url "https://github.com/fwilhe2/grind/releases/download/v#{version}/Grind-#{version}.dmg"
   name "Grind"
